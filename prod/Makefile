@@ -27,11 +27,18 @@ MAINT    := docker compose -f docker-compose-prod.yml -f docker-compose-maintena
 HEALTH_TIMEOUT := 180
 HEALTH_INTERVAL := 5
 
-.PHONY: help deploy repo-pull pull migrate up down ps logs clean \
+.PHONY: help check deploy repo-pull pull migrate up down ps logs clean \
         maintenance-on maintenance-off maintenance-status wait-healthy
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
+
+check: ## Pre-flight check: verify .env.prod, compose config, and traefik-public network
+	@echo "==> Checking production prerequisites"
+	@test -f $(ENV_FILE) || { echo "ERROR: $(ENV_FILE) is missing. Copy .env.example to $(ENV_FILE) and fill in values."; exit 1; }
+	@$(COMPOSE) config --quiet
+	@docker network inspect traefik-public >/dev/null 2>&1 || { echo "ERROR: external Docker network 'traefik-public' not found."; exit 1; }
+	@echo "==> Pre-flight check passed"
 
 deploy: ## Full release: pull repo + images, migrate, roll out, then drop maintenance page once healthy
 	@$(MAKE) repo-pull
