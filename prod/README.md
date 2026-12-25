@@ -1,6 +1,6 @@
 # WisdomChurch — Production Infrastructure
 
-Docker Compose stack for `api`, `frontend`, `admin`, and `redis`, routed
+Docker Compose stack for `api`, `frontend`, `admin`, `wpc27`, and `redis`, routed
 through an externally-managed Traefik instance on the `traefik-public`
 network. All day-to-day operations go through the `Makefile` in this
 directory — run `make help` on the server to see every target.

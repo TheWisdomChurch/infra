@@ -63,3 +63,10 @@ services:
       traefik.http.routers.wisdom-api-maint.tls.certresolver: letsencrypt
       traefik.http.routers.wisdom-api-maint.priority: "1000"
       traefik.http.routers.wisdom-api-maint.service: wisdom-maintenance
+
+      traefik.http.routers.wisdom-wpc27-maint.rule: "Host(`${WPC27_DOMAIN:-wpc27.wisdomchurchhq.org}`)"
+      traefik.http.routers.wisdom-wpc27-maint.entrypoints: websecure
+      traefik.http.routers.wisdom-wpc27-maint.tls: "true"
+      traefik.http.routers.wisdom-wpc27-maint.tls.certresolver: letsencrypt
+      traefik.http.routers.wisdom-wpc27-maint.priority: "1000"
+      traefik.http.routers.wisdom-wpc27-maint.service: wisdom-maintenance

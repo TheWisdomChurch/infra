@@ -48,36 +48,37 @@ repo-pull: ## Fast-forward this infra checkout from git (fails rather than clobb
 	@echo "==> Pulling infra repository changes"
 	git -C .. pull --ff-only
 
-pull: ## Pull latest api/frontend/admin images
+pull: ## Pull latest api/frontend/admin/wpc27 images
 	@echo "==> Pulling latest images"
-	$(COMPOSE) pull api frontend admin
+	$(COMPOSE) pull api frontend admin wpc27
 
 migrate: ## Run database migrations (aborts here if they fail)
 	@echo "==> Running database migrations"
 	$(COMPOSE) up migrate --exit-code-from migrate --abort-on-container-exit
 
-up: ## Start/recreate redis, api, frontend, admin
-	@echo "==> Rolling out redis, api, frontend, admin"
-	$(COMPOSE) up -d redis api frontend admin
+up: ## Start/recreate redis, api, frontend, admin, wpc27
+	@echo "==> Rolling out redis, api, frontend, admin, wpc27"
+	$(COMPOSE) up -d redis api frontend admin wpc27
 
-wait-healthy: ## Block until api, frontend, admin all report healthy (or time out)
-	@echo "==> Waiting for api/frontend/admin to report healthy (timeout: $(HEALTH_TIMEOUT)s)"
+wait-healthy: ## Block until api, frontend, admin, wpc27 all report healthy (or time out)
+	@echo "==> Waiting for api/frontend/admin/wpc27 to report healthy (timeout: $(HEALTH_TIMEOUT)s)"
 	@elapsed=0; \
 	while :; do \
 		api=$$(docker inspect -f '{{.State.Health.Status}}' wisdom_api 2>/dev/null || echo missing); \
 		frontend=$$(docker inspect -f '{{.State.Health.Status}}' wisdom_frontend 2>/dev/null || echo missing); \
 		admin=$$(docker inspect -f '{{.State.Health.Status}}' wisdom_admin 2>/dev/null || echo missing); \
-		if [ "$$api" = "healthy" ] && [ "$$frontend" = "healthy" ] && [ "$$admin" = "healthy" ]; then \
+		wpc27=$$(docker inspect -f '{{.State.Health.Status}}' wisdom_wpc27 2>/dev/null || echo missing); \
+		if [ "$$api" = "healthy" ] && [ "$$frontend" = "healthy" ] && [ "$$admin" = "healthy" ] && [ "$$wpc27" = "healthy" ]; then \
 			echo "==> All services healthy"; \
 			break; \
 		fi; \
 		if [ $$elapsed -ge $(HEALTH_TIMEOUT) ]; then \
-			echo "==> Timed out waiting for health (api=$$api frontend=$$frontend admin=$$admin)"; \
+			echo "==> Timed out waiting for health (api=$$api frontend=$$frontend admin=$$admin wpc27=$$wpc27)"; \
 			echo "==> Maintenance page stays up. Check: make logs"; \
 			exit 1; \
 		fi; \
 		sleep $(HEALTH_INTERVAL); elapsed=$$((elapsed + $(HEALTH_INTERVAL))); \
-		echo "==> still waiting... ($${elapsed}s) api=$$api frontend=$$frontend admin=$$admin"; \
+		echo "==> still waiting... ($${elapsed}s) api=$$api frontend=$$frontend admin=$$admin wpc27=$$wpc27"; \
 	done
 
 down: ## Stop the stack (volumes are untouched)

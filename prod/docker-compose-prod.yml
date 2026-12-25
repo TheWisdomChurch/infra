@@ -150,6 +150,7 @@ services:
       NEXT_PUBLIC_BACKEND_URL: "https://${API_DOMAIN:?API_DOMAIN is required}"
       NEXT_PUBLIC_API_BASE_URL: "https://${API_DOMAIN:?API_DOMAIN is required}"
       NEXT_PUBLIC_API_PROXY: "true"
+      NEXT_PUBLIC_WPC_WEB_URL: "https://${WPC27_DOMAIN:-wpc27.wisdomchurchhq.org}"
       NEXT_TELEMETRY_DISABLED: "1"
     expose:
       - "${FRONTEND_PORT:-2000}"
@@ -201,6 +202,7 @@ services:
       NEXT_PUBLIC_BACKEND_URL: "https://${API_DOMAIN:?API_DOMAIN is required}"
       NEXT_PUBLIC_API_BASE_URL: "https://${API_DOMAIN:?API_DOMAIN is required}"
       NEXT_PUBLIC_API_PROXY: "true"
+      NEXT_PUBLIC_WPC_WEB_URL: "https://${WPC27_DOMAIN:-wpc27.wisdomchurchhq.org}"
       NEXT_TELEMETRY_DISABLED: "1"
     expose:
       - "${ADMIN_PORT:-3000}"
@@ -234,3 +236,52 @@ services:
       traefik.http.routers.wisdom-admin.service: wisdom-admin
       traefik.http.services.wisdom-admin.loadbalancer.server.port: "${ADMIN_PORT:-3000}"
       traefik.http.services.wisdom-admin.loadbalancer.passhostheader: "true"
+
+  wpc27:
+    <<: *base
+    image: ghcr.io/thewisdomchurch/program:${WPC27_TAG:-main}
+    container_name: wisdom_wpc27
+    pull_policy: always
+    env_file:
+      - .env.prod
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "${WPC27_PORT:-3027}"
+      API_INTERNAL_URL: "http://api:${API_PORT:-8080}"
+      NEXT_PUBLIC_API_BASE_URL: "https://${API_DOMAIN:?API_DOMAIN is required}/api/v1"
+      NEXT_PUBLIC_WPC_FORM_SLUG: "${WPC27_FORM_SLUG:-wpc-2027}"
+      NEXT_PUBLIC_SITE_URL: "https://${WPC27_DOMAIN:-wpc27.wisdomchurchhq.org}"
+      NEXT_TELEMETRY_DISABLED: "1"
+    expose:
+      - "${WPC27_PORT:-3027}"
+    tmpfs:
+      - /app/.next/cache:rw,mode=1777
+    networks:
+      - internal
+      - traefik-public
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL","node -e \"require('http').get('http://127.0.0.1:'+process.env.PORT,r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+        reservations:
+          memory: 128M
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik-public
+      traefik.http.routers.wisdom-wpc27.rule: "Host(`${WPC27_DOMAIN:-wpc27.wisdomchurchhq.org}`)"
+      traefik.http.routers.wisdom-wpc27.entrypoints: websecure
+      traefik.http.routers.wisdom-wpc27.tls: "true"
+      traefik.http.routers.wisdom-wpc27.tls.certresolver: letsencrypt
+      traefik.http.routers.wisdom-wpc27.service: wisdom-wpc27
+      traefik.http.services.wisdom-wpc27.loadbalancer.server.port: "${WPC27_PORT:-3027}"
+      traefik.http.services.wisdom-wpc27.loadbalancer.passhostheader: "true"
